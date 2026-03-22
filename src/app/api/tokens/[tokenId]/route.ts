@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
+import { resolveUserId } from '@/lib/auth-middleware'
 
 // DELETE /api/tokens/[tokenId] - Revoke an API token
 export async function DELETE(
@@ -7,7 +8,7 @@ export async function DELETE(
   { params }: { params: Promise<{ tokenId: string }> },
 ) {
   try {
-    const userId = req.headers.get('x-user-id')
+    const userId = await resolveUserId(req)
     if (!userId) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
 
     const { tokenId } = await params

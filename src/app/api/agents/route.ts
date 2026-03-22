@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { CreateAgentSchema } from '@/types/api'
 import { getAgentsByUser, createAgent } from '@/lib/db-utils'
 import { resolveUserId } from '@/lib/auth-middleware'
+import { toCamelCase, toCamelCaseArray } from '@/lib/transform'
 
 // GET /api/agents - List user's agents
 export async function GET(req: NextRequest) {
@@ -10,7 +11,7 @@ export async function GET(req: NextRequest) {
     if (!userId) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
 
     const userAgents = await getAgentsByUser(userId)
-    return NextResponse.json({ success: true, data: userAgents })
+    return NextResponse.json({ success: true, data: toCamelCaseArray(userAgents) })
   } catch (error) {
     console.error('Error fetching agents:', error)
     return NextResponse.json({ success: false, error: 'Failed to fetch agents' }, { status: 500 })
@@ -31,12 +32,12 @@ export async function POST(req: NextRequest) {
       name: validated.name,
       description: validated.description,
       goal: validated.goal,
-      tools: validated.tools || {},
-      mcp: validated.mcp || {},
-      config: validated.config || {},
+      tools: validated.tools as unknown as Record<string, unknown> ?? {},
+      mcp: validated.mcp as unknown as Record<string, unknown> ?? {},
+      config: validated.config ?? {},
     })
 
-    return NextResponse.json({ success: true, data: agent }, { status: 201 })
+    return NextResponse.json({ success: true, data: toCamelCase(agent) }, { status: 201 })
   } catch (error) {
     if (error instanceof Error) {
       return NextResponse.json({ success: false, error: error.message }, { status: 400 })

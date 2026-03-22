@@ -65,25 +65,14 @@ export async function POST(
 ) {
   try {
     const { agentId } = await params
-    const userId = req.headers.get('x-user-id')
-
-    if (!userId) {
-      return NextResponse.json(
-        { success: false, error: 'Unauthorized' },
-        { status: 401 },
-      )
-    }
+    const { resolveUserId } = await import('@/lib/auth-middleware')
+    const userId = await resolveUserId(req)
+    if (!userId) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
 
     const agent = await getAgentById(agentId)
+    if (!agent) return NextResponse.json({ success: false, error: 'Agent not found' }, { status: 404 })
 
-    if (!agent) {
-      return NextResponse.json(
-        { success: false, error: 'Agent not found' },
-        { status: 404 },
-      )
-    }
-
-    if (agent.userId !== userId) {
+    if (agent.user_id !== userId) {
       return NextResponse.json(
         { success: false, error: 'Forbidden' },
         { status: 403 },

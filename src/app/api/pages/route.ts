@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { CreatePageSchema } from '@/types/api'
 import { getPagesByUser, createPage } from '@/lib/db-utils'
 import { resolveUserId } from '@/lib/auth-middleware'
+import { toCamelCase, toCamelCaseArray } from '@/lib/transform'
 
 // GET /api/pages - List user's pages
 export async function GET(req: NextRequest) {
@@ -10,7 +11,7 @@ export async function GET(req: NextRequest) {
     if (!userId) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
 
     const userPages = await getPagesByUser(userId)
-    return NextResponse.json({ success: true, data: userPages })
+    return NextResponse.json({ success: true, data: toCamelCaseArray(userPages) })
   } catch (error) {
     console.error('Error fetching pages:', error)
     return NextResponse.json({ success: false, error: 'Failed to fetch pages' }, { status: 500 })
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest) {
       parentId: validated.parentId,
     })
 
-    return NextResponse.json({ success: true, data: page }, { status: 201 })
+    return NextResponse.json({ success: true, data: toCamelCase(page) }, { status: 201 })
   } catch (error) {
     if (error instanceof Error) {
       return NextResponse.json({ success: false, error: error.message }, { status: 400 })
